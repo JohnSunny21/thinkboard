@@ -1,26 +1,45 @@
+import "dotenv/config";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
-import dotenv from "dotenv";
 
-dotenv.config();
+const redisConfigured = Boolean(
+  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN,
+);
 
-// create a ratelimiter that allows 100 requests per 60 seconds
+const window = process.env.RATE_LIMIT_WINDOW ?? "60 s";
+const limit = Number.parseInt(process.env.RATE_LIMIT_MAX ?? "100", 10);
 
-let ratelimit = null;
+if (!Number.isInteger(limit) || limit < 1) {
+  throw new Error("RATE_LIMIT_MAX must be a positive integer.");
+}
 
-const hasUpstashCredentials =
-  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN;
+const redis = redisConfigured ? Redis.fromEnv() : null;
 
-if (hasUpstashCredentials) {
-  const redis = Redis.fromEnv();
+const ratelimit = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(limit, window),
+      analytics: true,
+      prefix: "thinkboard:ratelimit",
+    })
+  : null;
 
-  ratelimit = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(100, "60 s"),
+// Apply a separate, stricter limit to authentication endpoints.
+// This helps slow repeated login and password-reset attempts.
 
-    // A prefix to distinguish this application's rate limit keys.
-    prefix: "thinkboard:ratelimit",
-  });
+export const authRatelimit = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(10, "15 m"),
+      analytics: true,
+      prefix: "thinkboard:auth-ratelimit",
+    })
+  : null;
+
+if (!ratelimit) {
+  console.warn(
+    "Upstash rate limiting is disabled: configure Upstash credentials.",
+  );
 }
 
 export default ratelimit;

@@ -16,7 +16,7 @@ const HomePage = () => {
     const fetchNotes = async () => {
       try {
         const res = await api.get("/notes");
-        setNotes(res.data.data);
+        setNotes(res.data);
         setIsRateLimited(false);
       } catch (error) {
         console.error(`Error fetching notes : ${error}`);
@@ -39,12 +39,10 @@ const HomePage = () => {
       {isRateLimited && <RateLimitedUI />}
 
       <div className="max-w-7xl mx-auto p-4 mt-6">
-
         {/* Show loading state before deciding whether notes are empty. */}
         {loading && (
           <div className="text-center text-primary py-10">Loading notes...</div>
         )}
-
 
         {/* Empty state appears only after loading has finished. */}
         {!loading && notes.length === 0 && !isRateLimited && <NotesNotFound />}

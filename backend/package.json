@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "check": "node --check src/server.js && node --check src/config/db.js && node --check src/config/upstash.js && node --check src/controllers/notesController.js && node --check src/middlewares/rateLimiter.js"
+    "check": "node --check src/server.js && node --check src/controllers/notesController.js && node --check src/controllers/authController.js && node --check src/middlewares/authMiddleware.js && node --check src/middlewares/authRateLimiter.js && node --check src/middlewares/errorHandler.js && node --check src/models/User.js && node --check src/models/Note.js && node --check src/routes/authRoutes.js && node --check src/routes/notesRoutes.js && node --check src/config/mailer.js && node --check src/utils/auth.js"
   },
   "keywords": [],
   "author": "",
@@ -15,10 +15,14 @@
   "dependencies": {
     "@upstash/ratelimit": "^2.0.5",
     "@upstash/redis": "^1.34.9",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^18.0.10",
     "express": "^4.18.2",
-    "mongoose": "^8.14.3"
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.14.3",
+    "nodemailer": "^10.6.2"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

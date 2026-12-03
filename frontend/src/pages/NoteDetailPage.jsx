@@ -19,7 +19,8 @@ const NoteDetailPage = () => {
     const fetchNote = async () => {
       try {
         const res = await api.get(`/notes/${id}`);
-        setNote(res.data.data);
+        setNote(res.data);
+        console.log(res.data);
       } catch (error) {
         console.error(`Error in fetching note : ${error}`);
         toast.error(
@@ -63,7 +64,8 @@ const NoteDetailPage = () => {
       });
 
       // Keep local state synchronized with the updated server response.
-      setNote(res.data.data);
+      setNote(res.data);
+      console.log(res.data);
       toast.success("Note updated successfully");
       navigate("/");
     } catch (error) {

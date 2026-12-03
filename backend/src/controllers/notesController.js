@@ -2,39 +2,40 @@ import Note from "../models/Note.js";
 import mongoose from "mongoose";
 
 // Reusable validation for MongoDB document IDs. This ensures that any route expecting an ID receives a valid one, preventing unnecessary database queries and potential errors.
-const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+// const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+const isValidNoteId = (id) => mongoose.isObjectIdOrHexString(id);
 
 // Reusable input validation for create and update note operations. This ensures that the title and content are provided and not just empty strings, maintaining data integrity.
-const validateNoteInput = (title, content) => {
-  if (
-    typeof title !== "string" ||
-    typeof content !== "string" ||
-    !title.trim() ||
-    !content.trim()
-  ) {
-    return "Title and content are required and cannot be empty.";
+const validateNoteInput = (body = {}) => {
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const content = typeof body.content === "string" ? body.content.trim() : "";
+
+  const errors = {};
+
+  if (!title) errors.title = "Title is required.";
+  else if (title.length > 150) {
+    errors.title = "Title cannot exceed 120 characters.";
   }
 
-  if (title.trim().length > 150) {
-    return "Title cannot exceed 150 characters.";
+  if (!content) errors.content = "Content is required.";
+  else if (content.length > 50_000) {
+    errors.content = "Content cannot exceed 20,000 characters.";
   }
 
-  if (content.trim().length > 50000) {
-    return "Content cannot exceed 50000 characters.";
-  }
-
-  return null; // No validation errors
+  return { title, content, errors };
 };
 
+// GET ALL NOTES
 export const getAllNotes = async (req, res, next) => {
   try {
-    const notes = await Note.find().sort({ createdAt: -1 }); // -1 for descending order . to get the latest note first.
+    // Return only notes owned by the authenticated user.
+    const notes = await Note.find({
+      owner: req.user.id,
+    })
+      .sort({ createdAt: -1 }) // -1 for descending order . to get the latest note first.
+      .lean();
 
-    res.status(200).json({
-      success: true,
-      count: notes.length,
-      data: notes,
-    });
+    res.status(200).json(notes);
   } catch (error) {
     console.error(`Error in getAllNotes: ${error.message}`);
     // Forward unexpected errors to the centralized error handling middleware for consistent error responses across the application.
@@ -42,140 +43,129 @@ export const getAllNotes = async (req, res, next) => {
   }
 };
 
+// CREATE NOTE
 export const createNote = async (req, res, next) => {
   try {
-    const { title, content } = req.body;
+    const { title, content, errors } = validateNoteInput(req.body);
 
-    const validateError = validateNoteInput(title, content);
-
-    if (validateError) {
+    if (Object.keys(errors).length) {
       return res.status(400).json({
-        success: false,
-        message: validateError,
+        message: "Please correct the note details.",
+        errors,
       });
     }
 
-    const newNote = await Note.create({
-      title: title.trim(),
-      content: content.trim(),
+    // Attach the authenticated user's ID as the note owner.
+    // Never accept owner from the frontend request body.
+
+    const savedNote = await Note.create({
+      title,
+      content,
+      owner: req.user.id,
     });
 
-    return res.status(201).json({
-      success: true,
-      message: "Note created Successfully",
-      data: newNote,
-    });
+    return res.status(201).json(savedNote);
   } catch (error) {
     console.error(`Error in createNote: ${error.message}`);
     return next(error); // Forward unexpected errors to the centralized error handling middlewar for consistent error responses across the application.
   }
 };
 
+// GET NOTE BY ID
 export const getNoteById = async (req, res, next) => {
+  if (!isValidNoteId(req.params.id)) {
+    return res.status(400).json({
+      message: "Invalid note ID.",
+    });
+  }
+
   try {
-    const { id } = req.params;
-
-    // Check the ID before passing it to mongoose to avoid unnecessary database queries and potential errors.
-    if (!isValidObjectId(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid note ID format.",
-      });
-    }
-
-    const note = await Note.findById(id);
+    // Match both the note ID and its owner.
+    // Another user's note will behave as not found.
+    const note = await Note.findOne({
+      _id: req.params.id,
+      owner: req.user.id,
+    }).lean();
 
     if (!note) {
       return res.status(404).json({
-        success: false,
-        message: `Note with ID ${id} not found.`,
+        message: `Note with ID ${req.params.id} not found.`,
       });
     }
 
-    return res.status(200).json({
-      success: true,
-      data: note,
-    });
+    return res.status(200).json(note);
   } catch (error) {
     console.error(`Error in getNoteById: ${error.message}`);
     return next(error);
   }
 };
 
+// UPDATE NOTE-
 export const updateNote = async (req, res, next) => {
+  if (!isValidNoteId(req.params.id)) {
+    return res.status(400).json({
+      message: "Invalid NOTE ID.",
+    });
+  }
+
   try {
-    const { id } = req.params;
-    const { title, content } = req.body;
+    const { title, content, errors } = validateNoteInput(req.body);
 
-    if (!isValidObjectId(id)) {
+    if (Object.keys(errors).length) {
       return res.status(400).json({
-        success: false,
-        message: "Invalid note ID.",
+        message: "Please correct the note details.",
+        errors,
       });
     }
 
-    const validationError = validateNoteInput(title, content);
-
-    if (validationError) {
-      return res.status(400).json({
-        success: false,
-        message: validationError,
-      });
-    }
-    const updatedNote = await Note.findByIdAndUpdate(
-      id,
+    // A user can update only their own note.
+    const updatedNote = await Note.findOneAndUpdate(
       {
-        title: title.trim(),
-        content: content.trim(),
+        _id: req.params.id,
+        owner: req.user.id,
       },
+      { title, content },
       {
-        // Return the updated document instead of the old document
         new: true,
-
-        // Run Mongoose schema validators during updates.
         runValidators: true,
       },
     );
 
     if (!updatedNote) {
       return res.status(404).json({
-        success: false,
         message: "Note not found.",
       });
     }
 
-    return res.status(200).json({
-      success: true,
-      message: `Updated note with Id: ${id}`,
-      date: updatedNote,
-    });
+    return res.status(200).json(updatedNote);
   } catch (error) {
     console.error(`Error in updateNote: ${error.message}`);
     return next(error);
   }
 };
 
+// DELETE NOTE
 export const deleteNote = async (req, res, next) => {
+  if (!isValidNoteId(req.params.id)) {
+    return res.status(400).json({
+      message: "Invalid note ID.",
+    });
+  }
+
   try {
-    const { id } = req.params;
+    // A user can delete only their own note.
+    const deletedNote = await Note.findOneAndDelete({
+      _id: req.params.id,
+      owner: req.user.id,
+    });
 
-    if (!isValidObjectId(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid note ID.",
-      });
-    }
-
-    const deletedNote = await Note.findByIdAndDelete(id);
-
-    if (!deleteNote) {
+    if (!deletedNote) {
       return res.status(404).json({
-        success: false,
         message: "Note not found.",
       });
     }
     // 204 means success with no response body.
-    return res.status(204).send();
+    return res.status(204).end();
   } catch (error) {
     console.error(`Error in deleteNote: ${error.message}`);
     return next(error);
