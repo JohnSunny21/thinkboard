@@ -3,6 +3,12 @@ import { Link, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 
 import { useAuth } from "../context/AuthContext";
+import PasswordInput from "../components/PasswordInput";
+import { getApiErrorMessage } from "../lib/apiError";
+import { SpellCheck } from "lucide-react";
+
+
+
 
 const RegisterPage = () => {
   const [email, setEmail] = useState("");
@@ -15,6 +21,24 @@ const RegisterPage = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (loading) return;
+
+    if(password.length < 8){
+      toast.error(
+        "Password must contain at least 8 characters."
+      );
+      return;
+    }
+
+    const passwordBytes = new TextEncoder().encode(password).length;
+
+    if(passwordBytes > 72){
+      toast.error(
+        "Password cannot exceed 72 UTF-8 bytes."
+      );
+      return;
+    }
 
     if (password !== confirmPassword) {
       toast.error("Passwords do not match.");
@@ -34,7 +58,10 @@ const RegisterPage = () => {
       toast.success("Account created successfully!");
       navigate("/", { replace: true });
     } catch (error) {
-      toast.error(error.response?.data?.message || "Unable to create account.");
+      toast.error(getApiErrorMessage(
+        error,
+        "Unable to create your account."
+      ));
     } finally {
       setLoading(false);
     }
@@ -58,7 +85,10 @@ const RegisterPage = () => {
 
           <form onSubmit={handleSubmit} className="mt-4">
             <div className="form-control mb-4">
-              <label className="label" htmlFor="register-email">
+              <label
+                className="label"
+                htmlFor="register-email"
+              >
                 <span className="label-text">Email</span>
               </label>
 
@@ -68,51 +98,46 @@ const RegisterPage = () => {
                 className="input input-bordered"
                 placeholder="you@example.com"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) =>
+                  setEmail(event.target.value)
+                }
                 autoComplete="email"
                 required
+                disabled={loading}
               />
             </div>
 
-            <div className="form-control mb-4">
-              <label className="label" htmlFor="register-password">
-                <span className="label-text">Password</span>
-              </label>
-
-              <input
+            <div className="mb-4">
+              <PasswordInput
                 id="register-password"
-                type="password"
-                className="input input-bordered"
-                placeholder="At least 8 characters"
+                label="Password"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(event) =>
+                  setPassword(event.target.value)
+                }
+                placeholder="At least 8 characters"
                 autoComplete="new-password"
                 minLength={8}
-                required
+                disabled={loading}
               />
 
-              <label className="label">
-                <span className="label-text-alt text-base-content/60">
-                  Maximum 72 UTF-8 bytes for bcrypt compatibility.
-                </span>
-              </label>
+              <p className="text-xs text-base-content/60 mt-2">
+                At least 8 characters. Maximum 72 UTF-8 bytes.
+              </p>
             </div>
 
-            <div className="form-control mb-5">
-              <label className="label" htmlFor="confirm-password">
-                <span className="label-text">Confirm password</span>
-              </label>
-
-              <input
+            <div className="mb-5">
+              <PasswordInput
                 id="confirm-password"
-                type="password"
-                className="input input-bordered"
-                placeholder="Re-enter your password"
+                label="Confirm password"
                 value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
+                onChange={(event) =>
+                  setConfirmPassword(event.target.value)
+                }
+                placeholder="Re-enter your password"
                 autoComplete="new-password"
                 minLength={8}
-                required
+                disabled={loading}
               />
             </div>
 
@@ -121,13 +146,23 @@ const RegisterPage = () => {
               className="btn btn-primary w-full"
               disabled={loading}
             >
-              {loading ? "Creating account..." : "Create Account"}
+              {loading ? (
+                <>
+                  <span className="loading loading-spinner loading-sm" />
+                  Creating account...
+                </>
+              ) : (
+                "Create Account"
+              )}
             </button>
           </form>
 
           <p className="text-center mt-4 text-sm">
             Already have an account?{" "}
-            <Link to="/login" className="link link-primary">
+            <Link
+              to="/login"
+              className="link link-primary"
+            >
               Log in
             </Link>
           </p>

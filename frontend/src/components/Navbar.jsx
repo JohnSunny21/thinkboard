@@ -1,4 +1,6 @@
-import { PlusIcon, LogOutIcon } from "lucide-react";
+import { useState } from "react";
+
+import { PlusIcon, LogOutIcon, SettingsIcon } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 
@@ -6,16 +8,28 @@ import { useAuth } from "../context/AuthContext";
 
 const Navbar = () => {
   const { user, logout } = useAuth();
+
+  const [loggingOut, setLoggingOut] = useState(false);
+
   const navigate = useNavigate();
 
   const handleLogout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+
     try {
       await logout();
 
       toast.success("Logged out successfully");
       navigate("/login", { replace: true });
     } catch {
-      toast.error("Unable to log out.");
+      toast.error(
+        "Unable to contact the server. Your local session has been cleared.",
+      );
+      navigate("/login", { replace: true });
+    } finally {
+      setLoggingOut(false);
     }
   };
 
@@ -25,13 +39,16 @@ const Navbar = () => {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
             to="/"
-            className="text-3xl font-bold text-primary font-mono tracking-tight"
+            className="text-2xl sm:text-3xl font-bold text-primary font-mono tracking-tight"
           >
             THINKBOARD
           </Link>
 
           <div className="flex items-center gap-3">
-            <span className="text-sm text-base-content/70 hidden sm:block">
+            <span
+              className="text-sm text-base-content/70 hidden sm:block"
+              title={user?.email}
+            >
               {user?.email}
             </span>
 
@@ -40,13 +57,29 @@ const Navbar = () => {
               <span>New Note</span>
             </Link>
 
+
+            <Link 
+              to="/settings"
+              className="btn btn-ghost btn-sm"
+              aria-label="Settings"
+              >
+                <SettingsIcon className="size-5" />
+                <span>Settings</span>
+              </Link>
+
             <button
               type="button"
               onClick={handleLogout}
               className="btn btn-ghost btn-sm"
+              disabled={loggingOut}
             >
-              <LogOutIcon className="size-5" />
-              <span>Logout</span>
+              {loggingOut ? (
+                <span className="loading loading-spinner loading-sm" />
+              ) : (
+                <LogOutIcon className="size-5" />
+              )}
+
+              <span>{loggingOut ? "Logging out..." : "Logout"}</span>
             </button>
           </div>
         </div>

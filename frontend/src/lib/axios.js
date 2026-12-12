@@ -26,13 +26,16 @@ const api = axios.create({
 
 // If a protected request receives 401, notify AuthContenxt
 // so the frontend can clear its logged-in state.
-
+// Handle expired or invalid authentication sessions centrally, rather than in each component that makes request.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response?.status;
     const url = error.config?.url || "";
 
+
+    // These endpoints are expected to return 401 for normal reasons:
+    // invalid credentials, or an invalid reset token. Don't treat them as an expired session.
     // Don't treat a failed login or registration as an expired session.
     const isExpectedAuthFailure =
       url.includes("/auth/login") ||

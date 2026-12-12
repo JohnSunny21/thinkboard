@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useLocation } from "react-router";
 import toast from "react-hot-toast";
 
 import { useAuth } from "../context/AuthContext";
+import PasswordInput from "../components/PasswordInput";
+import { getApiErrorMessage } from "../lib/apiError";
 
 const LoginPage = () => {
   const [email, setEmail] = useState("");
@@ -12,6 +14,7 @@ const LoginPage = () => {
   const { login } = useAuth();
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -22,9 +25,13 @@ const LoginPage = () => {
       await login(email.trim().toLowerCase(), password);
 
       toast.success("Welcome back!");
-      navigate("/", { replace: true });
+
+      const destination = location.state?.from?.pathname || "/";
+      navigate(destination, { replace: true });
     } catch (error) {
-      toast.error(error.response?.data?.message || "Unable to log in.");
+      toast.error(
+        getApiErrorMessage(error, "Unable to log in. Please try again."),
+      );
     } finally {
       setLoading(false);
     }
@@ -59,23 +66,19 @@ const LoginPage = () => {
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
                 required
+                disabled={loading}
               />
             </div>
 
-            <div className="form-control mb-2">
-              <label className="label" htmlFor="login-password">
-                <span className="label-text">Password</span>
-              </label>
-
-              <input
+            <div className="mb-2">
+              <PasswordInput
                 id="login-password"
-                type="password"
-                className="input input-bordered"
-                placeholder="Enter your password"
+                label="Password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
+                placeholder="Enter your password"
                 autoComplete="current-password"
-                required
+                disabled={loading}
               />
             </div>
 
@@ -90,7 +93,14 @@ const LoginPage = () => {
               className="btn btn-primary w-full"
               disabled={loading}
             >
-              {loading ? "Logging in..." : "Log In"}
+              {loading ? (
+                <>
+                  <span className="loading loading-spinner loading-sm" />
+                  Logging in...
+                </>
+              ) : (
+                "Log In"
+              )}
             </button>
           </form>
 

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import toast from "react-hot-toast";
 
 import api from "../lib/axios";
+import { getApiErrorMessage } from "../lib/apiError";
 
 const ForgotPasswordPage = () => {
   const [email, setEmail] = useState("");
@@ -11,18 +12,21 @@ const ForgotPasswordPage = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (loading) return;
+
     setLoading(true);
 
     try {
-      const response = await api.post("/auth/forgot-password", {
+      await api.post("/auth/forgot-password", {
         email: email.trim().toLowerCase(),
       });
 
       setSubmitted(true);
-      toast.success(response.data.message);
+      toast.success("If an account exists, a reset link will be sent.");
     } catch (error) {
       toast.error(
-        error.response?.data?.message || "Unable to request password reset.",
+        getApiErrorMessage(error, "Unable to request password reset."),
       );
     } finally {
       setLoading(false);
@@ -54,6 +58,7 @@ const ForgotPasswordPage = () => {
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
                 required
+                disabled={loading}
               />
 
               <button
@@ -61,13 +66,21 @@ const ForgotPasswordPage = () => {
                 className="btn btn-primary w-full"
                 disabled={loading}
               >
-                {loading ? "Sending..." : "Send Reset Link"}
+                {loading ? (
+                  <>
+                    <span className="loading loading-spinner loading-sm" />
+                    Sending...
+                  </>
+                ) : (
+                  "Send Reset Link"
+                )}
               </button>
             </form>
           ) : (
-            <p className="text-success mt-4">
-              If an account exists, a password reset link will be sent.
-            </p>
+            <div className="alert alert-success mt-4" role="status">
+              If an account exists, a password reset link will be sent to the
+              provided email address.
+            </div>
           )}
 
           <Link to="/login" className="link link-primary mt-4 text-center">

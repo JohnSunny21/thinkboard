@@ -10,6 +10,7 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestRoute from "./components/GuestRoute";
+import SettingsPage from "./pages/SettingsPage";
 
 const App = () => {
   return (
@@ -63,6 +64,15 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
+        <Route
+         path="/settings"
+         element= {
+          <ProtectedRoute>
+            <SettingsPage />
+          </ProtectedRoute>
+         }
+         />
 
         <Route
           path="/note/:id"

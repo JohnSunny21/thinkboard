@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
 import api from "../lib/axios";
 
@@ -7,47 +13,49 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState(null);
 
-  // Ask the backend whether the browser already has a valid session.
-  // This allows a page refresh without logging the user out.
-  useEffect(() => {
-    let isMounted = true;
+  // Verify whether the browser already has a valid authentication cookie.
+  const checkSession = useCallback(async () => {
+    setLoading(true);
+    setAuthError(null);
 
-    const loadCurrentUser = async () => {
-      try {
-        const response = await api.get("/auth/me");
+    try {
+      const response = await api.get("/auth/me");
 
-        if (isMounted) {
-          setUser(response.data.user);
-        }
-      } catch {
-        if (isMounted) {
-          setUser(null);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+      setUser(response.data.user);
+    } catch (error) {
+      if (error.response?.status === 401) {
+        // A 401 means the user is not authenticated.
+        setUser(null);
+        setAuthError(null);
+      } else {
+        // Network failures and server errors are not the same as logout.
+        setUser(null);
+        setAuthError("Unable to verify your session. Please try again.");
       }
-    };
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-    loadCurrentUser();
+  // Check the existing session when the application starts.
+  useEffect(() => {
+    checkSession();
 
-    // Clear local authentication state when Axios reports
-    // that a protected request has an invalid or expired session.
-
+    // Listen for invalid or expired sessions reported by Axios.
     const handleUnauthorized = () => {
       setUser(null);
+      setAuthError(null);
+      setLoading(false);
     };
 
     window.addEventListener("thinkboard:unauthorized", handleUnauthorized);
 
     return () => {
-      isMounted = false;
-
       window.removeEventListener("thinkboard:unauthorized", handleUnauthorized);
     };
-  }, []);
+  }, [checkSession]);
 
   // REGISTER
   const register = async (email, password) => {
@@ -57,6 +65,7 @@ export const AuthProvider = ({ children }) => {
     });
 
     setUser(response.data.user);
+    setAuthError(null);
 
     return response.data;
   };
@@ -69,6 +78,7 @@ export const AuthProvider = ({ children }) => {
     });
 
     setUser(response.data.user);
+    setAuthError(null);
 
     return response.data;
   };
@@ -79,16 +89,20 @@ export const AuthProvider = ({ children }) => {
       await api.post("/auth/logout");
     } finally {
       // Clear the frontend state even if the session has already expired.
+      // clearing the authentication state even if the cookie has already expired or the request fails.
       setUser(null);
+      setAuthError(null);
     }
   };
 
   const value = {
     user,
     loading,
+    authError,
     register,
     login,
     logout,
+    retryAuthCheck: checkSession,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
