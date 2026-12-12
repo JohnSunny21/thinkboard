@@ -25,6 +25,11 @@ const noteSchema = new mongoose.Schema(
             maxlength: [50000, "Content cannot exceed 50000 characters"],
         },
 
+        isFavorite: {
+            type: Boolean,
+            default: false,
+        },
+
         // Each note must belong to a registered user.
         owner:{
             type: mongoose.Schema.Types.ObjectId,

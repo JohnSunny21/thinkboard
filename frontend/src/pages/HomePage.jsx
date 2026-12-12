@@ -1,5 +1,11 @@
 import { useState, useEffect } from "react";
-import { SearchIcon, XIcon } from "lucide-react";
+import {
+  SearchIcon,
+  XIcon,
+  NotebookPenIcon,
+  StarIcon,
+  LayoutGridIcon,
+} from "lucide-react";
 import toast from "react-hot-toast";
 
 import Navbar from "../components/Navbar";
@@ -15,9 +21,7 @@ import api from "../lib/axios";
 import { getApiErrorMessage } from "../lib/apiError";
 
 const HomePage = () => {
-
   const { user } = useAuth();
-
 
   const [isRateLimited, setIsRateLimited] = useState(false);
   const [notes, setNotes] = useState([]);
@@ -25,9 +29,9 @@ const HomePage = () => {
   const [loadError, setLoadError] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
-    const [view, setView] = useState(
-    () => getUserSettings(user?.id).defaultNotesView
-  )
+  const [view, setView] = useState(
+    () => getUserSettings(user?.id).defaultNotesView,
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,70 +81,121 @@ const HomePage = () => {
 
   const isFiltering = searchTerm.trim().length > 0 || view === "favorites";
 
+  const favoriteCount = notes.filter((note) => note.isFavorite).length;
+
   return (
-    <div className="min-h-screen bg-base-200">
+    <div className="app-page">
       <Navbar />
 
-      {isRateLimited && <RateLimitedUI />}
+      <main className="page-container">
+        {/* Dashboard heading */}
+        <section className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-primary">
+              Your personal workspace
+            </p>
 
-      <main className="max-w-7xl mx-auto p-4 mt-6">
-        <section className="flex flex-col sm:flex-row gap-3 mb-6">
-          <div className="relative flex-1">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-5 text-base-content/50" />
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Your Notes
+            </h1>
 
-            <input
-              type="search"
-              placeholder="Search notes by title or content..."
-              className="input input-bordered w-full pl-10 pr-10"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              aria-label="Search notes"
-            />
-
-            {searchTerm && (
-              <button
-                type="button"
-                className="absolute right-3 top-1/2 -translate-y-1/2"
-                onClick={() => setSearchTerm("")}
-                aria-label="Clear search"
-              >
-                <XIcon className="size-5 text-base-content/50" />
-              </button>
-            )}
+            <p className="mt-2 text-base-content/60">
+              Capture ideas, organize thoughts, and keep moving.
+            </p>
           </div>
 
-          <div className="join">
-            <button
-              type="button"
-              className={`join-item btn ${
-                view === "all" ? "btn-primary" : "btn-outline"
-              }`}
-              onClick={() => setView("all")}
-              aria-pressed={view === "all"}
-            >
-              All Notes
-            </button>
+          <div className="flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3 shadow-sm">
+            <div className="rounded-lg bg-primary/10 p-2 text-primary">
+              <NotebookPenIcon className="size-5" />
+            </div>
 
-            <button
-              type="button"
-              className={`join-item btn ${
-                view === "favorites" ? "btn-primary" : "btn-outline"
-              }`}
-              onClick={() => setView("favorites")}
-              aria-pressed={view === "favorites"}
-            >
-              Favorites
-            </button>
+            <div>
+              <p className="text-2xl font-bold tabular-nums">
+                {loading ? "—" : notes.length}
+              </p>
+              <p className="text-xs text-base-content/60">Notes shown</p>
+            </div>
           </div>
         </section>
+        {/*  Dashboard heading */}
+
+        {isRateLimited && <RateLimitedUI />}
+
+        {/* Search and filter toolbar */}
+        <section className="mb-6 rounded-2xl border border-base-300 bg-base-100 p-3 shadow-sm sm:p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <SearchIcon className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-base-content/40" />
+
+              <input
+                type="search"
+                placeholder="Search notes by title or content..."
+                className="input input-bordered w-full pl-10 pr-10"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                aria-label="Search notes"
+              />
+
+              {searchTerm && (
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2"
+                  onClick={() => setSearchTerm("")}
+                  aria-label="Clear search"
+                >
+                  <XIcon className="size-5 text-base-content/50" />
+                </button>
+              )}
+            </div>
+
+            <div className="join w-full lg:w-auto">
+              <button
+                type="button"
+                className={`join-item btn flex-1 lg:flex-none ${
+                  view === "all" ? "btn-primary" : "btn-ghost"
+                }`}
+                onClick={() => setView("all")}
+                aria-pressed={view === "all"}
+              >
+                <LayoutGridIcon className="size-4" />
+                All Notes
+              </button>
+
+              <button
+                type="button"
+                className={`join-item btn flex-1 lg:flex-none ${
+                  view === "favorites" ? "btn-primary" : "btn-ghost"
+                }`}
+                onClick={() => setView("favorites")}
+                aria-pressed={view === "favorites"}
+              >
+                <StarIcon className="size-4" />
+                Favorites
+              </button>
+            </div>
+          </div>
+        </section>
+        {/*Search and filter toolbar */}
+
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-semibold">
+            {view === "favorites" ? "Favorite Notes" : "All Notes"}
+          </h2>
+
+          {!loading && !loadError && (
+            <span className="text-sm text-base-content/50">
+              {notes.length} {notes.length === 1 ? "note" : "notes"}
+            </span>
+          )}
+        </div>
 
         {loading && <FullPageLoader message="Loading your notes..." />}
 
         {!loading && loadError && (
-          <div className="text-center py-10">
+          <div className="surface-card py-12 text-center">
             <h2 className="text-xl font-semibold">Unable to load your notes</h2>
 
-            <p className="text-base-content/60 mt-2">
+            <p className="mt-2 text-base-content/60">
               Please refresh the page and try again.
             </p>
           </div>
@@ -157,16 +212,20 @@ const HomePage = () => {
           notes.length === 0 &&
           !isRateLimited &&
           isFiltering && (
-            <div className="text-center py-16">
+            <div className="surface-card py-16 text-center">
+              <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <SearchIcon className="size-6" />
+              </div>
+
               <h2 className="text-xl font-semibold">No matching notes found</h2>
 
-              <p className="text-base-content/60 mt-2">
+              <p className="mt-2 text-base-content/60">
                 Try another search term or switch to All Notes.
               </p>
 
               <button
                 type="button"
-                className="btn btn-primary mt-4"
+                className="btn btn-primary mt-5"
                 onClick={() => {
                   setSearchTerm("");
                   setView("all");
@@ -178,7 +237,7 @@ const HomePage = () => {
           )}
 
         {!loading && !loadError && notes.length > 0 && !isRateLimited && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {notes.map((note) => (
               <NoteCard
                 key={note._id}

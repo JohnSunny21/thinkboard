@@ -1,4 +1,4 @@
-import { PenSquareIcon, Trash2Icon, StarIcon } from "lucide-react";
+import { PenSquareIcon, Trash2Icon, StarIcon, CalendarDaysIcon } from "lucide-react";
 
 import { Link } from "react-router";
 import { useState } from "react";
@@ -75,81 +75,77 @@ const NoteCard = ({ note, setNotes, showFavoritesOnly = false }) => {
     }
   };
 
-  return (
-    <article
-      className="card bg-base-100 hover:shadow-lg transition-all duration-200
-      border-t-4 border-solid border-[#00FF9D]"
-    >
-      <div className="card-body">
-        <div className="flex items-start justify-between gap-2">
+ return (
+    <article className="note-card group">
+      <div className="flex items-start justify-between gap-3">
+        <Link
+          to={`/note/${note._id}`}
+          className="min-w-0 flex-1"
+          aria-label={`Open note: ${note.title}`}
+        >
+          <h3 className="line-clamp-2 text-lg font-bold leading-snug transition-colors group-hover:text-primary">
+            {note.title}
+          </h3>
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleFavorite}
+          disabled={updatingFavorite}
+          className="btn btn-ghost btn-square btn-sm shrink-0"
+          aria-label={
+            note.isFavorite ? "Remove from favorites" : "Add to favorites"
+          }
+          aria-pressed={Boolean(note.isFavorite)}
+        >
+          {updatingFavorite ? (
+            <span className="loading loading-spinner loading-sm" />
+          ) : (
+            <StarIcon
+              className={`size-5 ${
+                note.isFavorite
+                  ? "fill-warning text-warning"
+                  : "text-base-content/40"
+              }`}
+            />
+          )}
+        </button>
+      </div>
+
+      <Link to={`/note/${note._id}`} className="block flex-1">
+        <p className="mt-3 line-clamp-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-base-content/65">
+          {note.content}
+        </p>
+      </Link>
+
+      <div className="mt-6 flex items-center justify-between gap-3 border-t border-base-300 pt-4">
+        <span className="flex items-center gap-2 text-xs text-base-content/50">
+          <CalendarDaysIcon className="size-4" />
+          {formatDate(new Date(note.createdAt))}
+        </span>
+
+        <div className="flex items-center gap-1">
           <Link
             to={`/note/${note._id}`}
-            className="block min-w-0 flex-1"
-            aria-label={`Open note: ${note.title}`}
+            className="btn btn-ghost btn-square btn-sm"
+            aria-label={`Edit note: ${note.title}`}
           >
-            <h3 className="card-title text-base-content">{note.title}</h3>
+            <PenSquareIcon className="size-4" />
           </Link>
 
           <button
             type="button"
-            onClick={handleFavorite}
-            disabled={updatingFavorite}
-            className="btn btn-ghost btn-sm btn-square"
-            aria-label={
-              note.isFavorite ? "Remove from favorites" : "Add to favorites"
-            }
-            aria-pressed={Boolean(note.isFavorite)}
+            className="btn btn-ghost btn-square btn-sm text-error"
+            onClick={handleDelete}
+            disabled={deleting}
+            aria-label={`Delete note: ${note.title}`}
           >
-            {updatingFavorite ? (
-              <span className="loading loading-spinner loading-sm" />
+            {deleting ? (
+              <span className="loading loading-spinner loading-xs" />
             ) : (
-              <StarIcon
-                className={`size-5 ${
-                  note.isFavorite
-                    ? "text-warning fill-warning"
-                    : "text-base-content/50"
-                }`}
-              />
+              <Trash2Icon className="size-4" />
             )}
           </button>
-
-          {/* PHASE 4 CHANGE END: Favorite button */}
-        </div>
-
-        <Link to={`/note/${note._id}`} className="block">
-          <p className="text-base-content/70 line-clamp-3 whitespace-pre-wrap">
-            {note.content}
-          </p>
-        </Link>
-
-        <div className="card-actions justify-between items-center mt-4">
-          <span className="text-sm text-base-content/60">
-            {formatDate(new Date(note.createdAt))}
-          </span>
-
-          <div className="flex items-center gap-2">
-            <Link
-              to={`/note/${note._id}`}
-              className="btn btn-ghost btn-xs"
-              aria-label={`Edit note: ${note.title}`}
-            >
-              <PenSquareIcon className="size-4" />
-            </Link>
-
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs text-error"
-              onClick={handleDelete}
-              disabled={deleting}
-              aria-label={`Delete note: ${note.title}`}
-            >
-              {deleting ? (
-                <span className="loading loading-spinner loading-xs" />
-              ) : (
-                <Trash2Icon className="size-4" />
-              )}
-            </button>
-          </div>
         </div>
       </div>
     </article>

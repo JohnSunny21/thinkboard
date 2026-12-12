@@ -5,6 +5,7 @@ import {
   updateNote,
   deleteNote,
   getNoteById,
+  toggleFavorite,
 } from "../controllers/notesController.js";
 
 import authMiddleware from "../middlewares/authMiddleware.js";
@@ -44,6 +45,9 @@ router.get("/:id", getNoteById);
 
 router.put("/:id", updateNote);
 
+router.patch("/:id/favorite", toggleFavorite);
+
 router.delete("/:id", deleteNote);
+
 
 export default router;

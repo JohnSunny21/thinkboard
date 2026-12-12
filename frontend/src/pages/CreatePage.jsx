@@ -1,11 +1,15 @@
-import { ArrowLeftIcon } from "lucide-react";
+
+import { ArrowLeftIcon, FilePlus2Icon } from "lucide-react";
+
 import { useState } from "react";
 import toast from "react-hot-toast";
+
 import { Link, useNavigate } from "react-router";
 
 import api from "../lib/axios";
 import { getApiErrorMessage } from "../lib/apiError";
 
+import Navbar from "../components/Navbar";
 import MarkdownEditor from "../components/MarkdownEditor";
 
 const CreatePage = () => {
@@ -15,8 +19,8 @@ const CreatePage = () => {
 
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
     if (loading) return;
 
@@ -26,6 +30,7 @@ const CreatePage = () => {
     }
 
     setLoading(true);
+
     try {
       await api.post("/notes", {
         title: title.trim(),
@@ -35,11 +40,11 @@ const CreatePage = () => {
       toast.success("Note created successfully!");
       navigate("/");
     } catch (error) {
-      console.error(`Error in creating note : ${error}`);
+      console.error("Error creating note:", error);
+
       if (error.response?.status === 429) {
-        toast.error("Slow down! You're creating notes too fast", {
+        toast.error("Slow down! You're creating notes too fast.", {
           duration: 4000,
-          icon: "💀",
         });
       } else {
         toast.error(getApiErrorMessage(error, "Failed to create note."));
@@ -50,72 +55,97 @@ const CreatePage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-base-200">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <Link to="/" className="btn btn-ghost mb-6">
-            <ArrowLeftIcon className="size-5" />
-            Back to Notes
-          </Link>
+    <div className="app-page">
+      <Navbar />
 
-          <div className="card bg-base-100">
-            <div className="card-body">
-              <h2 className="card-title text-2xl mb-4">Create New Note</h2>
+      <main className="page-container max-w-3xl">
+        <Link to="/" className="btn btn-ghost mb-6">
+          <ArrowLeftIcon className="size-5" />
+          Back to Notes
+        </Link>
 
-              <form onSubmit={handleSubmit}>
-                <div className="form-control mb-4">
-                  <label className="label" htmlFor="note-title">
-                    <span className="label-text">Title</span>
-                  </label>
+        <div className="mb-6">
+          <div className="mb-2 flex items-center gap-3">
+            <div className="rounded-xl bg-primary/10 p-3 text-primary">
+              <FilePlus2Icon className="size-6" />
+            </div>
 
-                  <input
-                    id="note-title"
-                    type="text"
-                    placeholder="Note Title"
-                    className="input input-bordered"
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    maxLength={150}
-                    required
-                    disabled={loading}
-                  />
-                </div>
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-widest text-primary">
+                Capture an idea
+              </p>
 
-                <div className="form-control mb-4">
-                  <label className="label" htmlFor="note-content">
-                    <span className="label-text">Content</span>
-                  </label>
-
-                  <MarkdownEditor
-                    id="note-content"
-                    value={content}
-                    onChange={(event) => setContent(event.target.value)}
-                    placeholder="Write your note using Markdown..."
-                    disabled={loading}
-                  />
-                </div>
-
-                <div className="card-actions justify-end">
-                  <button
-                    type="submit"
-                    className="btn btn-primary"
-                    disabled={loading}
-                  >
-                    {loading ? (
-                      <>
-                        <span className="loading loading-spinner loading-sm" />
-                        Creating...
-                      </>
-                    ) : (
-                      "Create Note"
-                    )}
-                  </button>
-                </div>
-              </form>
+              <h1 className="text-3xl font-extrabold tracking-tight">
+                Create a Note
+              </h1>
             </div>
           </div>
+
+          <p className="mt-2 text-base-content/60">
+            Write something worth remembering.
+          </p>
         </div>
-      </div>
+
+        <section className="surface-card">
+          <form onSubmit={handleSubmit}>
+            <div className="form-control mb-5">
+              <label className="label" htmlFor="note-title">
+                <span className="label-text font-semibold">Title</span>
+              </label>
+
+              <input
+                id="note-title"
+                type="text"
+                placeholder="Give your note a title..."
+                className="input input-bordered w-full"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                maxLength={150}
+                required
+                disabled={loading}
+              />
+            </div>
+
+            <div className="form-control mb-6">
+              <label className="label" htmlFor="note-content">
+                <span className="label-text font-semibold">Content</span>
+              </label>
+
+              <MarkdownEditor
+                id="note-content"
+                value={content}
+                onChange={(event) => setContent(event.target.value)}
+                placeholder="Start writing your note using Markdown..."
+                disabled={loading}
+              />
+            </div>
+
+            <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+              <Link
+                to="/"
+                className={`btn btn-ghost ${loading ? "pointer-events-none opacity-50" : ""}`}
+              >
+                Cancel
+              </Link>
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <span className="loading loading-spinner loading-sm" />
+                    Creating...
+                  </>
+                ) : (
+                  "Create Note"
+                )}
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
     </div>
   );
 };

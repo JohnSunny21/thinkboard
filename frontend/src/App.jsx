@@ -14,7 +14,7 @@ import SettingsPage from "./pages/SettingsPage";
 
 const App = () => {
   return (
-    <div data-theme="dark">
+    <div>
       <Routes>
         {/* The public routes for visitors. */}
         <Route
@@ -66,13 +66,13 @@ const App = () => {
         />
 
         <Route
-         path="/settings"
-         element= {
-          <ProtectedRoute>
-            <SettingsPage />
-          </ProtectedRoute>
-         }
-         />
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <SettingsPage />
+            </ProtectedRoute>
+          }
+        />
 
         <Route
           path="/note/:id"

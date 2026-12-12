@@ -14,12 +14,12 @@ const validateNoteInput = (body = {}) => {
 
   if (!title) errors.title = "Title is required.";
   else if (title.length > 150) {
-    errors.title = "Title cannot exceed 120 characters.";
+    errors.title = "Title cannot exceed 150 characters.";
   }
 
   if (!content) errors.content = "Content is required.";
   else if (content.length > 50_000) {
-    errors.content = "Content cannot exceed 20,000 characters.";
+    errors.content = "Content cannot exceed 50,000 characters.";
   }
 
   return { title, content, errors };
@@ -28,20 +28,56 @@ const validateNoteInput = (body = {}) => {
 // GET ALL NOTES
 export const getAllNotes = async (req, res, next) => {
   try {
-    // Return only notes owned by the authenticated user.
-    const notes = await Note.find({
+    const { search, favorite } = req.query;
+
+    // Always restrict results to the authenticated user.
+    const filter = {
       owner: req.user.id,
-    })
-      .sort({ createdAt: -1 }) // -1 for descending order . to get the latest note first.
+    };
+
+    // Filter favorites only when explicitly requested.
+    if (favorite === "true") {
+      filter.isFavorite = true;
+    }
+
+    // Search note titles and content.
+    if (typeof search === "string" && search.trim()) {
+      // Prevent excessively long search queries.
+      const searchTerm = search.trim().slice(0, 100);
+
+      // Escape regular-expression special characters.
+      const escapedSearch = searchTerm.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      filter.$or = [
+        {
+          title: {
+            $regex: escapedSearch,
+            $options: "i",
+          },
+        },
+        {
+          content: {
+            $regex: escapedSearch,
+            $options: "i",
+          },
+        },
+      ];
+    }
+
+    const notes = await Note.find(filter)
+      .sort({ createdAt: -1 })
       .lean();
 
-    res.status(200).json(notes);
+    return res.status(200).json(notes);
   } catch (error) {
     console.error(`Error in getAllNotes: ${error.message}`);
-    // Forward unexpected errors to the centralized error handling middleware for consistent error responses across the application.
     return next(error);
   }
 };
+
 
 // CREATE NOTE
 export const createNote = async (req, res, next) => {
@@ -143,6 +179,57 @@ export const updateNote = async (req, res, next) => {
     return next(error);
   }
 };
+
+
+
+
+// TOGGLE NOTE FAVORITE STATUS
+export const toggleFavorite = async (req, res, next) => {
+  const { id } = req.params;
+  const { isFavorite } = req.body;
+
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    return res.status(400).json({
+      message: "Invalid note ID.",
+    });
+  }
+
+  if (typeof isFavorite !== "boolean") {
+    return res.status(400).json({
+      message: "isFavorite must be a boolean.",
+    });
+  }
+
+  try {
+    const updatedNote = await Note.findOneAndUpdate(
+      {
+        _id: id,
+        owner: req.user.id,
+      },
+      {
+        $set: { isFavorite },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!updatedNote) {
+      return res.status(404).json({
+        message: "Note not found.",
+      });
+    }
+
+    return res.status(200).json(updatedNote);
+  } catch (error) {
+    console.error(`Error in toggleFavorite: ${error.message}`);
+    return next(error);
+  }
+};
+
+
+
 
 // DELETE NOTE
 export const deleteNote = async (req, res, next) => {
